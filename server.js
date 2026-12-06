@@ -73,10 +73,10 @@ if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && p
 }
 
 function cleanText(value, max) { return String(value || '').trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max); }
-function validPhone(value) { return /^\\+7\\s?\\(?\\d{3}\\)?\\s?\\d{3}[- ]?\\d{2}[- ]?\\d{2}$/.test(value); }
-function validEmail(value) { return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value) && value.length <= 254; }
+function validPhone(value) { return /^\+7\s?\(?\d{3}\)?\s?\d{3}[- ]?\d{2}[- ]?\d{2}$/.test(value); }
+function validEmail(value) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) && value.length <= 254; }
 function adminOnly(req, res, next) {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const expected = process.env.ADMIN_TOKEN || '';
   const supplied = Buffer.from(token);
   const configured = Buffer.from(expected);
@@ -91,7 +91,7 @@ app.post('/api/applications', async (req, res) => {
   const email = cleanText(req.body.email, 254).toLowerCase();
   const personalConsent = req.body.personalDataConsent === true;
   const marketingConsent = req.body.marketingConsent === true;
-  if (fullname.length < 5 || fullname.split(/\\s+/).length < 2) return res.status(400).json({ error: 'Укажите фамилию и имя полностью.' });
+  if (fullname.length < 5 || fullname.split(/\s+/).length < 2) return res.status(400).json({ error: 'Укажите фамилию и имя полностью.' });
   if (!validPhone(phone)) return res.status(400).json({ error: 'Проверьте номер телефона. Нужен российский номер +7.' });
   if (!validEmail(email)) return res.status(400).json({ error: 'Укажите корректный e-mail.' });
   if (!personalConsent) return res.status(400).json({ error: 'Необходимо согласие на обработку персональных данных.' });
@@ -115,7 +115,7 @@ app.post('/api/applications', async (req, res) => {
 
   if (mailer) {
     const subject = `Новая заявка MADDOX #${id.slice(0, 8)}`;
-    const body = `Новая заявка с сайта MADDOX\\n\\nФИО: ${fullname}\\nТелефон: ${phone}\\nE-mail: ${email}\\nСогласие на обработку данных: да\\nСогласие на рекламную рассылку: ${marketingConsent ? 'да' : 'нет'}\\nДата: ${createdAt}\\nID: ${id}`;
+    const body = `Новая заявка с сайта MADDOX\n\nФИО: ${fullname}\nТелефон: ${phone}\nE-mail: ${email}\nСогласие на обработку данных: да\nСогласие на рекламную рассылку: ${marketingConsent ? 'да' : 'нет'}\nДата: ${createdAt}\nID: ${id}`;
     try { await mailer.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: process.env.NOTIFY_EMAIL, subject, text: body }); }
     catch (error) { console.error('Notification email failed:', error.message); }
   }
