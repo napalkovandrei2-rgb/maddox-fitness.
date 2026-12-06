@@ -2,19 +2,15 @@ services:
   - type: web
     name: maddox-fitness
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: maddox-data
-      mountPath: /opt/render/project/src/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DATA_DIR
-        value: /opt/render/project/src/data
+      - key: DATABASE_URL
+        sync: false
       - key: ADMIN_TOKEN
         generateValue: true
       - key: CONSENT_VERSION
