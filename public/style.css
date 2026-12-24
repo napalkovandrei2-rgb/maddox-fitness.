@@ -61,3 +61,26 @@
 .review-form .btn{align-self:flex-start}
 .review-message{margin:0;line-height:1.5}
 @media(max-width:760px){.reviews-layout{grid-template-columns:1fr}.review-form{padding:20px}.review-card{padding:18px}}
+
+
+/* Fix overlapping two-line heading in the services section */
+.services .section-head{
+  align-items:flex-start;
+}
+.services .section-head h2{
+  display:block;
+  line-height:1.12;
+  padding-bottom:.08em;
+  overflow:visible;
+}
+.services .section-head h2 span{
+  display:block;
+  line-height:1.12;
+}
+@media(max-width:650px){
+  .services .section-head h2{
+    font-size:clamp(46px,12vw,68px);
+    line-height:1.14;
+  }
+  .services .section-head h2 span{line-height:1.14}
+}
