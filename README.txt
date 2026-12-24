@@ -1,4 +1,4 @@
-MADDOX FITNESS — сайт + сервер регистрации
+MADDOX FITNESS - сайт + сервер регистрации
 
 ЗАПУСК ЛОКАЛЬНО
 1. Установите Node.js 20 или новее.
@@ -12,10 +12,10 @@ MADDOX FITNESS — сайт + сервер регистрации
 Файлы публичной части расположены в папке public/.
 
 ЗАЯВКИ И АДМИНИСТРИРОВАНИЕ
-- POST /api/applications — проверяет данные и обязательное согласие, сохраняет заявку в SQLite.
-- GET /api/admin/applications — список заявок, заголовок Authorization: Bearer ADMIN_TOKEN.
-- PATCH /api/admin/applications/:id — меняет статус (new/contacted/closed).
-- /admin — простая закрытая токеном страница администратора.
+- POST /api/applications - проверяет данные и обязательное согласие, сохраняет заявку в SQLite.
+- GET /api/admin/applications - список заявок, заголовок Authorization: Bearer ADMIN_TOKEN.
+- PATCH /api/admin/applications/:id - меняет статус (new/contacted/closed).
+- /admin - простая закрытая токеном страница администратора.
 - База находится в DATA_DIR/maddox.sqlite. На облачном хостинге нужен постоянный диск.
 - Уведомление по SMTP отправляется администратору после сохранения заявки. Если SMTP не настроен, заявка всё равно сохраняется, но письмо не уйдёт.
 
