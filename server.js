@@ -38,6 +38,14 @@ async function initDatabase() {
       )
     `);
     await pgPool.query('CREATE INDEX IF NOT EXISTS applications_created_at_idx ON applications(created_at DESC)');
+    await pgPool.query(`CREATE TABLE IF NOT EXISTS reviews (
+      id BIGSERIAL PRIMARY KEY,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      review_text TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
+    await pgPool.query('CREATE INDEX IF NOT EXISTS reviews_created_at_idx ON reviews(created_at DESC)');
     console.log('MADDOX database: PostgreSQL');
   } else {
     const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
@@ -52,6 +60,14 @@ async function initDatabase() {
       consent_version TEXT NOT NULL, created_at TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'new'
     )`);
+    sqlite.exec(`CREATE TABLE IF NOT EXISTS reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      review_text TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    sqlite.exec('CREATE INDEX IF NOT EXISTS reviews_created_at_idx ON reviews(created_at DESC)');
     console.log('MADDOX database: SQLite (local fallback)');
   }
 }
@@ -120,6 +136,28 @@ app.post('/api/applications', async (req, res) => {
     catch (error) { console.error('Notification email failed:', error.message); }
   }
   return res.status(201).json({ ok: true, applicationId: id, notificationConfigured: Boolean(mailer) });
+});
+
+const reviewLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
+app.get('/api/reviews', async (req, res) => {
+  try {
+    let rows;
+    if (usePostgres) rows = (await pgPool.query('SELECT id, author_name AS name, rating, review_text AS text, created_at FROM reviews ORDER BY created_at DESC LIMIT 100')).rows;
+    else rows = sqlite.prepare('SELECT id, author_name AS name, rating, review_text AS text, created_at FROM reviews ORDER BY created_at DESC LIMIT 100').all();
+    res.json({ reviews: rows });
+  } catch (error) { console.error('Reviews read failed:', error.message); res.status(500).json({ error: 'Не удалось загрузить отзывы' }); }
+});
+app.post('/api/reviews', reviewLimiter, async (req, res) => {
+  const name = cleanText(req.body?.name, 80), reviewText = cleanText(req.body?.text, 1200), rating = Number(req.body?.rating);
+  if (name.length < 2) return res.status(400).json({ error: 'Укажите имя (не менее 2 символов).' });
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'Выберите оценку от 1 до 5.' });
+  if (reviewText.length < 10) return res.status(400).json({ error: 'Отзыв должен содержать не менее 10 символов.' });
+  try {
+    let row;
+    if (usePostgres) row = (await pgPool.query('INSERT INTO reviews(author_name,rating,review_text) VALUES($1,$2,$3) RETURNING id,author_name AS name,rating,review_text AS text,created_at', [name,rating,reviewText])).rows[0];
+    else { const info=sqlite.prepare('INSERT INTO reviews(author_name,rating,review_text,created_at) VALUES(?,?,?,?)').run(name,rating,reviewText,new Date().toISOString()); row=sqlite.prepare('SELECT id,author_name AS name,rating,review_text AS text,created_at FROM reviews WHERE id=?').get(info.lastInsertRowid); }
+    res.status(201).json({ ok: true, review: row });
+  } catch (error) { console.error('Review save failed:', error.message); res.status(500).json({ error: 'Не удалось сохранить отзыв. Попробуйте позже.' }); }
 });
 
 app.get('/api/admin/applications', adminOnly, async (req, res) => {
