@@ -57,3 +57,28 @@ reviewForm?.addEventListener('submit',async event=>{
  finally{submit.disabled=false;submit.textContent='ОПУБЛИКОВАТЬ ОТЗЫВ ↗';}
 });
 loadReviews();
+
+
+// Load administrator-managed content from the database.
+const siteEsc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadEditableContent(){
+ try{
+  const r=await fetch('/api/site-content');if(!r.ok)return;const d=await r.json(),v=d.settings||{},items=d.items||[];
+  if(v.club_name){document.querySelectorAll('.brand-name,footer .brand span:last-child').forEach(x=>x.textContent=v.club_name);}
+  if(v.hero_title){const h=document.querySelector('.hero h1');if(h)h.textContent=v.hero_title;}
+  if(v.hero_description){const p=document.querySelector('.hero .lead');if(p)p.textContent=v.hero_description;}
+  const phone=document.querySelector('.contact-details .big-phone');if(phone&&v.phone){phone.textContent=v.phone;phone.href='tel:'+v.phone.replace(/[^+0-9]/g,'');}
+  const address=[...document.querySelectorAll('.contact-details p')].find(x=>x.textContent.includes('Сыктывкар'));
+  if(address&&v.address)address.textContent=v.address;
+  const hours=document.querySelector('.opening-hours');if(hours&&v.opening_hours)hours.textContent=v.opening_hours;
+  const email=[...document.querySelectorAll('.contact-details a')].find(x=>x.href.startsWith('mailto:'));if(email&&v.email){email.textContent=v.email;email.href='mailto:'+v.email;}
+  const services=items.filter(x=>x.section==='services'),serviceList=document.querySelector('.service-list');
+  if(serviceList&&services.length)serviceList.innerHTML=services.map((x,i)=>'<article><span>'+String(i+1).padStart(2,'0')+'</span><div><h3>'+siteEsc(x.title)+'</h3><p>'+siteEsc(x.description)+'</p></div><b>↗</b></article>').join('');
+  const plans=items.filter(x=>x.section==='plans'),plansGrid=document.querySelector('.plans');
+  if(plansGrid&&plans.length)plansGrid.innerHTML=plans.map((x,i)=>'<article class="plan '+(i===1?'featured':'')+'"><p class="plan-label">'+String(i+1).padStart(2,'0')+' / MADDOX</p><h3>'+siteEsc(x.title)+'</h3><p class="plan-price">'+siteEsc(x.price)+'</p><p>'+siteEsc(x.description)+'</p><button class="btn '+(i===1?'btn-accent':'btn-outline')+' open-register">Оформить ↗</button></article>').join('');
+  const trainers=items.filter(x=>x.section==='trainers'),team=document.querySelector('.team-extra');
+  if(team&&trainers.length)team.innerHTML='<div class="team-extra-heading"><p class="eyebrow">MADDOX / OUR TEAM</p><h3>НАША<br><span>КОМАНДА</span></h3></div>'+trainers.map(x=>'<div class="trainer-grid trainer-grid-extra"><div class="trainer-photo">'+(x.image_url?'<img src="'+siteEsc(x.image_url)+'" alt="'+siteEsc(x.title)+'" loading="lazy">':'')+'</div><div class="trainer-info"><p class="eyebrow">MADDOX / TRAINER</p><h2>'+siteEsc(x.title)+'</h2><p>'+siteEsc(x.description)+'</p><button class="btn btn-accent open-register">Записаться ↗</button></div></div>').join('');
+  document.querySelectorAll('.open-register').forEach(b=>b.addEventListener('click',openModal));
+ }catch(e){console.warn('Editable content could not be loaded',e);}
+}
+loadEditableContent();
