@@ -29,3 +29,31 @@ form.addEventListener('submit',async e=>{
  }catch(err){alert(err.message||'Ошибка соединения. Попробуйте позже.');}
  finally{submit.disabled=false;submit.innerHTML='Отправить заявку ↗';}
 });
+
+
+// Public reviews are loaded from and saved to the persistent database.
+const reviewList=document.getElementById('reviewList');
+const reviewForm=document.getElementById('reviewForm');
+const reviewMessage=document.getElementById('reviewMessage');
+const escapeReview=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadReviews(){
+ if(!reviewList)return;
+ try{
+  const response=await fetch('/api/reviews'),data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Ошибка загрузки');
+  const items=data.reviews||[];
+  reviewList.innerHTML=items.length?items.map(item=>{const rating=Math.max(0,Math.min(5,Number(item.rating)||0));return '<article class="review-card"><div class="review-card-top"><strong>'+escapeReview(item.name)+'</strong><span class="review-stars" aria-label="Оценка '+rating+' из 5">'+('★'.repeat(rating))+('☆'.repeat(5-rating))+'</span></div><p>'+escapeReview(item.text)+'</p><time>'+new Date(item.created_at).toLocaleDateString('ru-RU')+'</time></article>';}).join(''):'<p class="reviews-state">Пока отзывов нет. Будьте первым!</p>';
+ }catch(error){reviewList.innerHTML='<p class="reviews-state">Не удалось загрузить отзывы. Попробуйте обновить страницу.</p>';console.error(error);}
+}
+reviewForm?.addEventListener('submit',async event=>{
+ event.preventDefault();if(!reviewForm.reportValidity())return;
+ const submit=reviewForm.querySelector('button[type="submit"]'),payload=Object.fromEntries(new FormData(reviewForm).entries());payload.rating=Number(payload.rating);
+ submit.disabled=true;submit.textContent='СОХРАНЯЕМ…';reviewMessage.textContent='Сохраняем отзыв в базе данных…';
+ try{
+  const response=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.error||'Не удалось сохранить отзыв');
+  reviewForm.reset();reviewMessage.textContent='Спасибо! Ваш отзыв опубликован.';await loadReviews();
+ }catch(error){reviewMessage.textContent=error.message||'Ошибка отправки. Попробуйте позже.';}
+ finally{submit.disabled=false;submit.textContent='ОПУБЛИКОВАТЬ ОТЗЫВ ↗';}
+});
+loadReviews();
