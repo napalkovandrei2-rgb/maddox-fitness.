@@ -46,6 +46,24 @@ async function initDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`);
     await pgPool.query('CREATE INDEX IF NOT EXISTS reviews_created_at_idx ON reviews(created_at DESC)');
+    await pgPool.query(`CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await pgPool.query(`CREATE TABLE IF NOT EXISTS site_items (id TEXT PRIMARY KEY,section TEXT NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price TEXT NOT NULL DEFAULT '',image_url TEXT NOT NULL DEFAULT '',sort_order INTEGER NOT NULL DEFAULT 0,is_active BOOLEAN NOT NULL DEFAULT true,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    await pgPool.query('CREATE INDEX IF NOT EXISTS site_items_section_idx ON site_items(section,sort_order)');
+    await pgPool.query(`INSERT INTO site_settings(key,value) VALUES
+      ('club_name','MADDOX'),('phone','+7 999 123 45-67'),('email','maddox.admin22@gmail.com'),
+      ('address','г. Сыктывкар, ул. Оплеснина, д. 65/2'),('opening_hours','Ежедневно: 07:00-23:00'),
+      ('hero_title','СИЛА НАЧИНАЕТСЯ С ТЕБЯ'),('hero_description','Пространство, где комфортная атмосфера встречается с серьёзным подходом к тренировкам.')
+      ON CONFLICT(key) DO NOTHING`);
+    await pgPool.query(`INSERT INTO site_items(id,section,title,description,sort_order) VALUES
+      ('svc-1','services','ТРЕНАЖЁРНЫЙ ЗАЛ','Силовые и функциональные тренировки, развитие силы и общей физической формы.',1),
+      ('svc-2','services','ПЕРСОНАЛЬНЫЕ ТРЕНИРОВКИ','Индивидуальный план, контроль техники и сопровождение тренера.',2),
+      ('svc-3','services','ГРУППОВЫЕ ПРОГРАММЫ','Тренировки в команде: динамика, мотивация и энергия группы.',3),
+      ('svc-4','services','ФУНКЦИОНАЛЬНЫЙ ТРЕНИНГ','Комплексная работа над мобильностью, координацией и выносливостью.',4),
+      ('plan-1','plans','РАЗОВОЕ ПОСЕЩЕНИЕ','Одна тренировка в клубе.','500 ₽',1),
+      ('plan-2','plans','АБОНЕМЕНТ НА 1 МЕСЯЦ','Для регулярных тренировок и уверенного старта.','2 500 ₽',2),
+      ('plan-3','plans','АБОНЕМЕНТЫ НА 3 И 6 МЕСЯЦЕВ','3 месяца - 6 500 ₽; 6 месяцев - 11 000 ₽.','6 500 ₽ / 11 000 ₽',3),
+      ('plan-4','plans','ПЕРСОНАЛЬНАЯ ТРЕНИРОВКА','Индивидуальное занятие с тренером MADDOX.','1 000 ₽',4)
+      ON CONFLICT(id) DO NOTHING`);
     console.log('MADDOX database: PostgreSQL');
   } else {
     const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
@@ -68,6 +86,13 @@ async function initDatabase() {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`);
     sqlite.exec('CREATE INDEX IF NOT EXISTS reviews_created_at_idx ON reviews(created_at DESC)');
+    sqlite.exec(`CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+    sqlite.exec(`CREATE TABLE IF NOT EXISTS site_items (id TEXT PRIMARY KEY,section TEXT NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price TEXT NOT NULL DEFAULT '',image_url TEXT NOT NULL DEFAULT '',sort_order INTEGER NOT NULL DEFAULT 0,is_active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+    sqlite.exec('CREATE INDEX IF NOT EXISTS site_items_section_idx ON site_items(section,sort_order)');
+    const settingInsert=sqlite.prepare('INSERT OR IGNORE INTO site_settings(key,value) VALUES(?,?)');
+    [['club_name','MADDOX'],['phone','+7 999 123 45-67'],['email','maddox.admin22@gmail.com'],['address','г. Сыктывкар, ул. Оплеснина, д. 65/2'],['opening_hours','Ежедневно: 07:00-23:00'],['hero_title','СИЛА НАЧИНАЕТСЯ С ТЕБЯ'],['hero_description','Пространство, где комфортная атмосфера встречается с серьёзным подходом к тренировкам.']].forEach(x=>settingInsert.run(...x));
+    const itemInsert=sqlite.prepare('INSERT OR IGNORE INTO site_items(id,section,title,description,price,sort_order) VALUES(?,?,?,?,?,?)');
+    [['svc-1','services','ТРЕНАЖЁРНЫЙ ЗАЛ','Силовые и функциональные тренировки, развитие силы и общей физической формы.','',1],['svc-2','services','ПЕРСОНАЛЬНЫЕ ТРЕНИРОВКИ','Индивидуальный план, контроль техники и сопровождение тренера.','',2],['svc-3','services','ГРУППОВЫЕ ПРОГРАММЫ','Тренировки в команде: динамика, мотивация и энергия группы.','',3],['svc-4','services','ФУНКЦИОНАЛЬНЫЙ ТРЕНИНГ','Комплексная работа над мобильностью, координацией и выносливостью.','',4],['plan-1','plans','РАЗОВОЕ ПОСЕЩЕНИЕ','Одна тренировка в клубе.','500 ₽',1],['plan-2','plans','АБОНЕМЕНТ НА 1 МЕСЯЦ','Для регулярных тренировок и уверенного старта.','2 500 ₽',2],['plan-3','plans','АБОНЕМЕНТЫ НА 3 И 6 МЕСЯЦЕВ','3 месяца - 6 500 ₽; 6 месяцев - 11 000 ₽.','6 500 ₽ / 11 000 ₽',3],['plan-4','plans','ПЕРСОНАЛЬНАЯ ТРЕНИРОВКА','Индивидуальное занятие с тренером MADDOX.','1 000 ₽',4]].forEach(x=>itemInsert.run(...x));
     console.log('MADDOX database: SQLite (local fallback)');
   }
 }
@@ -100,6 +125,12 @@ function adminOnly(req, res, next) {
   next();
 }
 
+app.get('/api/site-content',async(req,res)=>{try{if(usePostgres){const settings=Object.fromEntries((await pgPool.query('SELECT key,value FROM site_settings')).rows.map(x=>[x.key,x.value]));const items=(await pgPool.query('SELECT id,section,title,description,price,image_url,sort_order FROM site_items WHERE is_active=true ORDER BY sort_order,id')).rows;res.json({settings,items});}else{const settings=Object.fromEntries(sqlite.prepare('SELECT key,value FROM site_settings').all().map(x=>[x.key,x.value]));const items=sqlite.prepare('SELECT id,section,title,description,price,image_url,sort_order FROM site_items WHERE is_active=1 ORDER BY sort_order,id').all();res.json({settings,items});}}catch(e){console.error('Site content read failed:',e);res.status(500).json({error:'Не удалось загрузить содержимое'});}});
+app.get('/api/admin/content',adminOnly,async(req,res)=>{try{if(usePostgres){const settings=Object.fromEntries((await pgPool.query('SELECT key,value FROM site_settings')).rows.map(x=>[x.key,x.value]));const items=(await pgPool.query('SELECT * FROM site_items ORDER BY section,sort_order,id')).rows;res.json({settings,items});}else{const settings=Object.fromEntries(sqlite.prepare('SELECT key,value FROM site_settings').all().map(x=>[x.key,x.value]));const items=sqlite.prepare('SELECT * FROM site_items ORDER BY section,sort_order,id').all();res.json({settings,items});}}catch(e){res.status(500).json({error:'Не удалось загрузить содержимое'});}});
+app.put('/api/admin/settings',adminOnly,async(req,res)=>{const entries=Object.entries(req.body||{});if(entries.length>40)return res.status(400).json({error:'Слишком много полей'});try{for(const [key,value] of entries){if(!/^[a-z0-9_]{1,60}$/.test(key)||typeof value!=='string'||value.length>1500)continue;if(usePostgres)await pgPool.query('INSERT INTO site_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()',[key,value]);else sqlite.prepare('INSERT INTO site_settings(key,value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=CURRENT_TIMESTAMP').run(key,value);}res.json({ok:true});}catch(e){console.error(e);res.status(500).json({error:'Не удалось сохранить настройки'});}});
+app.post('/api/admin/items',adminOnly,async(req,res)=>{const b=req.body||{},id=crypto.randomUUID(),section=['services','plans','trainers'].includes(b.section)?b.section:'services',title=cleanText(b.title,160);if(!title)return res.status(400).json({error:'Укажите название'});try{let row;if(usePostgres)row=(await pgPool.query('INSERT INTO site_items(id,section,title,description,price,image_url,sort_order,is_active) VALUES($1,$2,$3,$4,$5,$6,$7,true) RETURNING *',[id,section,title,cleanText(b.description,1200),cleanText(b.price,100),cleanText(b.image_url,1000),Number(b.sort_order)||0])).rows[0];else{sqlite.prepare('INSERT INTO site_items(id,section,title,description,price,image_url,sort_order,is_active) VALUES(?,?,?,?,?,?,?,1)').run(id,section,title,cleanText(b.description,1200),cleanText(b.price,100),cleanText(b.image_url,1000),Number(b.sort_order)||0);row=sqlite.prepare('SELECT * FROM site_items WHERE id=?').get(id);}res.status(201).json({ok:true,item:row});}catch(e){console.error(e);res.status(500).json({error:'Не удалось добавить элемент'});}});
+app.put('/api/admin/items/:id',adminOnly,async(req,res)=>{const b=req.body||{},section=['services','plans','trainers'].includes(b.section)?b.section:'services',title=cleanText(b.title,160);if(!title)return res.status(400).json({error:'Укажите название'});try{let count;if(usePostgres)count=(await pgPool.query('UPDATE site_items SET section=$1,title=$2,description=$3,price=$4,image_url=$5,sort_order=$6,updated_at=now() WHERE id=$7',[section,title,cleanText(b.description,1200),cleanText(b.price,100),cleanText(b.image_url,1000),Number(b.sort_order)||0,req.params.id])).rowCount;else count=sqlite.prepare('UPDATE site_items SET section=?,title=?,description=?,price=?,image_url=?,sort_order=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(section,title,cleanText(b.description,1200),cleanText(b.price,100),cleanText(b.image_url,1000),Number(b.sort_order)||0,req.params.id).changes;if(!count)return res.status(404).json({error:'Элемент не найден'});res.json({ok:true});}catch(e){res.status(500).json({error:'Не удалось изменить элемент'});}});
+app.delete('/api/admin/items/:id',adminOnly,async(req,res)=>{try{let count;if(usePostgres)count=(await pgPool.query('DELETE FROM site_items WHERE id=$1',[req.params.id])).rowCount;else count=sqlite.prepare('DELETE FROM site_items WHERE id=?').run(req.params.id).changes;if(!count)return res.status(404).json({error:'Элемент не найден'});res.json({ok:true});}catch(e){res.status(500).json({error:'Не удалось удалить элемент'});}});
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'MADDOX registration API', database: usePostgres ? 'postgresql' : 'sqlite' }));
 app.post('/api/applications', async (req, res) => {
   const fullname = cleanText(req.body.fullname, 160);
