@@ -24,20 +24,53 @@
 <div class="layout">
 <aside class="sidebar"><div class="brand"><div class="brand-mark">M</div><div><div class="brand-name">MADDOX</div><div class="brand-caption">FITNESS CLUB / ADMIN</div></div></div>
 <div class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
-<nav class="nav"><a class="active" href="#overview"><span class="ico">⌂</span>Обзор</a><a href="#applications"><span class="ico">▤</span>Заявки клиентов</a><a href="/"><span class="ico">↗</span>Открыть сайт</a></nav>
+<nav class="nav"><a class="active" href="#overview"><span class="ico">⌂</span>Обзор</a><a href="#applications"><span class="ico">▤</span>Заявки клиентов</a><a href="#site-content" id="content-nav"><span class="ico">✎</span>Контент сайта</a><a href="/"><span class="ico">↗</span>Открыть сайт</a></nav>
 <div class="side-bottom">MADDOX FITNESS<br>Панель администратора<br><span style="color:#d7ff35">YOUR POWER. YOUR RULES.</span></div></aside>
 <main class="main">
 <header class="topbar"><div><div class="crumb">MADDOX / PRIVATE AREA</div><h1 class="page-title">ПАНЕЛЬ УПРАВЛЕНИЯ</h1></div><div class="top-right"><div class="online"><i class="dot"></i>СИСТЕМА АКТИВНА</div><div class="today" id="today"></div></div></header>
 <section id="overview">
 <div class="welcome"><div><h2>Добро пожаловать в MADDOX</h2><p>Все обращения клуба — в одном рабочем пространстве.</p></div><div class="welcome-mark">M / 01</div></div>
 <div class="stats"><article class="stat"><div class="stat-label">ВСЕГО ЗАЯВОК</div><div class="stat-value" id="total">—</div><div class="stat-note">За всё время</div></article><article class="stat"><div class="stat-label">НОВЫЕ</div><div class="stat-value" id="fresh">—</div><div class="stat-note">Ожидают обработки</div></article><article class="stat"><div class="stat-label">СВЯЗАЛИСЬ</div><div class="stat-value" id="contacted">—</div><div class="stat-note">В работе</div></article><article class="stat"><div class="stat-label">ЗАКРЫТЫЕ</div><div class="stat-value" id="closed">—</div><div class="stat-note">Обработанные обращения</div></article></div>
-<div class="content-grid">
+<div class="content-grid" id="dashboard-grid">
 <section class="card" id="applications"><div class="card-head"><h2 class="card-title">Заявки клиентов</h2><span class="micro" id="count-label">ОБРАЩЕНИЯ / 0</span></div>
 <div class="toolbar"><input class="search" id="search" type="search" placeholder="Поиск по имени, телефону или email"><select class="status" id="filter"><option value="all">Все статусы</option><option value="new">Новые</option><option value="contacted">Связались</option><option value="closed">Закрытые</option></select><button class="btn btn-quiet" id="refresh">Обновить ↻</button><button class="btn btn-acid" id="export">Экспорт CSV ↓</button></div>
 <div id="table" class="table-wrap"><div class="empty">Войдите в панель, чтобы загрузить заявки.</div></div>
 </section>
 <aside class="card"><div class="card-head"><h2 class="card-title">Быстрые действия</h2></div><div class="quick"><button id="refresh-side"><span>↻</span>Обновить список заявок</button><button id="export-side"><span>↓</span>Скачать отчёт CSV</button><button id="site-link"><span>↗</span>Перейти на сайт MADDOX</button></div><p class="note">Заявки поступают с формы записи на сайте и сохраняются в базе данных MADDOX. Статус можно менять прямо в таблице.</p><p class="note">Доступ защищён административным токеном. Токен хранится только в памяти текущей вкладки.</p></aside>
 </div></section>
+<section class="card" id="site-content" style="display:none;margin-top:18px">
+ <div class="card-head"><h2 class="card-title">Редактор сайта MADDOX</h2><span class="micro">ИЗМЕНЕНИЯ СОХРАНЯЮТСЯ В БАЗЕ</span></div>
+ <form id="site-settings-form" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+  <label class="editor-field">Название клуба<input name="club_name" maxlength="100"></label>
+  <label class="editor-field">Телефон<input name="phone" maxlength="80"></label>
+  <label class="editor-field">E-mail<input name="email" maxlength="160"></label>
+  <label class="editor-field">Адрес<input name="address" maxlength="300"></label>
+  <label class="editor-field">Режим работы<input name="opening_hours" maxlength="200"></label>
+  <label class="editor-field">Заголовок на главной<input name="hero_title" maxlength="180"></label>
+  <label class="editor-field" style="grid-column:1/-1">Описание на главной<textarea name="hero_description" rows="3" maxlength="1500"></textarea></label>
+  <button class="btn btn-acid" type="submit">СОХРАНИТЬ ИНФОРМАЦИЮ</button><span id="settings-status" class="micro"></span>
+ </form>
+ <div style="border-top:1px solid var(--line);margin:24px 0"></div>
+ <div class="card-head"><h2 class="card-title">Услуги, тарифы и тренеры</h2><span class="micro">ДОБАВЛЕНИЕ / ИЗМЕНЕНИЕ / УДАЛЕНИЕ</span></div>
+ <form id="item-form" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px">
+  <input type="hidden" name="id">
+  <label class="editor-field">Раздел<select name="section"><option value="services">Услуги</option><option value="plans">Тарифы</option><option value="trainers">Тренеры</option></select></label>
+  <label class="editor-field">Название<input name="title" required maxlength="160"></label>
+  <label class="editor-field">Цена<input name="price" maxlength="100" placeholder="Например, 2 500 ₽"></label>
+  <label class="editor-field">Ссылка на фото<input name="image_url" maxlength="1000" placeholder="https://..."></label>
+  <label class="editor-field" style="grid-column:1/-1">Описание<textarea name="description" rows="3" maxlength="1200"></textarea></label>
+  <label class="editor-field">Порядок отображения<input name="sort_order" type="number" value="0"></label>
+  <div style="display:flex;gap:8px;align-items:end"><button class="btn btn-acid" type="submit">СОХРАНИТЬ ЭЛЕМЕНТ</button><button class="btn btn-quiet" type="button" id="item-cancel">ОЧИСТИТЬ</button></div>
+ </form>
+ <div id="site-items-list" class="table-wrap"><div class="empty">Загрузка...</div></div>
+ <p class="note">Фото добавляются по прямой ссылке на изображение. Для удаления элемента нажмите «Удалить». После сохранения сайт получает обновлённые данные из базы.</p>
+</section>
+<style>
+.editor-field{display:grid;gap:7px;color:var(--muted);font-size:10px;letter-spacing:.5px}
+.editor-field input,.editor-field textarea,.editor-field select{width:100%;padding:11px;background:#111;color:#f5f2ed;border:1px solid var(--line);outline:none;font:12px Manrope,Arial,sans-serif}
+.editor-field input:focus,.editor-field textarea:focus,.editor-field select:focus{border-color:var(--acid)}
+@media(max-width:700px){#site-settings-form,#item-form{grid-template-columns:1fr!important}#site-settings-form>* ,#item-form>*{grid-column:1!important}}
+</style>
 </main></div>
 <div id="login-layer"><form class="login-card" id="login-form"><div class="login-brand"><div class="brand-mark">M</div><div><div class="brand-name">MADDOX</div><div class="brand-caption">ADMINISTRATION</div></div></div><h1>ВХОД В СИСТЕМУ</h1><p>Введите административный токен, чтобы открыть панель управления клубом.</p><input class="token-input" id="token" type="password" placeholder="ADMIN_TOKEN" autocomplete="current-password" required><button class="btn btn-acid" style="width:100%;padding:14px">ВОЙТИ В ПАНЕЛЬ ↗</button><div class="login-error" id="login-error"></div></form></div>
 <script>
@@ -49,6 +82,24 @@ function authHeaders(json=false){return {Authorization:'Bearer '+token.value,...
 async function load(){if(!authorized)return;$('#refresh').textContent='ЗАГРУЖАЕМ…';try{const r=await fetch('/api/admin/applications?limit=500',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw Error(d.error||'Не удалось загрузить заявки');applications=d.applications||[];$('#login-layer').style.display='none';$('#login-error').textContent='';render();}catch(e){if(/доступ|токен|401/i.test(e.message)){authorized=false;$('#login-layer').style.display='grid';$('#login-error').textContent='Проверьте токен администратора.';}else{$('#table').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}}finally{$('#refresh').textContent='ОБНОВИТЬ ↻';}}
 function render(){const q=$('#search').value.trim().toLowerCase(),filter=$('#filter').value;const rows=applications.filter(x=>(filter==='all'||x.status===filter)&&[x.fullname,x.phone,x.email].some(v=>String(v||'').toLowerCase().includes(q)));$('#total').textContent=applications.length;$('#fresh').textContent=applications.filter(x=>x.status==='new').length;$('#contacted').textContent=applications.filter(x=>x.status==='contacted').length;$('#closed').textContent=applications.filter(x=>x.status==='closed').length;$('#count-label').textContent='ОБРАЩЕНИЯ / '+rows.length;if(!rows.length){table.innerHTML='<div class="empty">Заявок по выбранным условиям пока нет.</div>';return;}table.innerHTML='<table><thead><tr><th>КЛИЕНТ</th><th>ТЕЛЕФОН</th><th>ДАТА</th><th>РАССЫЛКА</th><th>СТАТУС</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><div class="client">'+esc(x.fullname)+'</div><div class="subline">'+esc(x.email)+'</div></td><td><a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a></td><td>'+esc(new Date(x.createdAt).toLocaleString('ru-RU'))+'</td><td>'+(x.marketingConsent?'Да':'Нет')+'</td><td><select class="status '+esc(x.status)+'" data-id="'+esc(x.id)+'"><option value="new" '+(x.status==='new'?'selected':'')+'>Новая</option><option value="contacted" '+(x.status==='contacted'?'selected':'')+'>Связались</option><option value="closed" '+(x.status==='closed'?'selected':'')+'>Закрыта</option></select></td></tr>').join('')+'</tbody></table>';table.querySelectorAll('select[data-id]').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;try{const r=await fetch('/api/admin/applications/'+encodeURIComponent(sel.dataset.id),{method:'PATCH',headers:authHeaders(true),body:JSON.stringify({status:sel.value})});if(!r.ok)throw Error('Не удалось изменить статус');const item=applications.find(x=>x.id===sel.dataset.id);if(item)item.status=sel.value;render();}catch(e){alert(e.message);sel.disabled=false;}});}
 function exportCsv(){const q=$('#search').value.trim().toLowerCase(),filter=$('#filter').value;const rows=applications.filter(x=>(filter==='all'||x.status===filter)&&[x.fullname,x.phone,x.email].some(v=>String(v||'').toLowerCase().includes(q)));const cols=['ФИО','Телефон','Email','Дата','Согласие на рассылку','Статус'];const data=rows.map(x=>[x.fullname,x.phone,x.email,new Date(x.createdAt).toLocaleString('ru-RU'),x.marketingConsent?'Да':'Нет',x.status]);const csv='\uFEFF'+[cols,...data].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='maddox-applications.csv';a.click();URL.revokeObjectURL(a.href);}
+
+async function loadSiteContent(){
+ if(!authorized)return;
+ try{
+  const r=await fetch('/api/admin/content',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw Error(d.error||'Ошибка загрузки');
+  const form=$('#site-settings-form');Object.entries(d.settings||{}).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v;});
+  const rows=d.items||[],list=$('#site-items-list');
+  list.innerHTML=rows.length?'<table><thead><tr><th>РАЗДЕЛ</th><th>НАЗВАНИЕ</th><th>ОПИСАНИЕ / ЦЕНА</th><th>ДЕЙСТВИЯ</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.section)+'</td><td>'+esc(x.title)+'</td><td>'+esc(x.description)+'<div class="subline">'+esc(x.price||'')+'</div></td><td><button class="btn btn-quiet" data-edit-item="'+esc(x.id)+'">Изменить</button> <button class="btn btn-quiet" data-delete-item="'+esc(x.id)+'">Удалить</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">Пока нет добавленных элементов.</div>';
+  list.querySelectorAll('[data-edit-item]').forEach(b=>b.onclick=()=>{const x=rows.find(y=>y.id===b.dataset.editItem),f=$('#item-form');Object.keys(x).forEach(k=>{if(f.elements[k])f.elements[k].value=x[k]??'';});f.scrollIntoView({behavior:'smooth',block:'center'});});
+  list.querySelectorAll('[data-delete-item]').forEach(b=>b.onclick=async()=>{if(!confirm('Удалить этот элемент с сайта?'))return;const q=await fetch('/api/admin/items/'+encodeURIComponent(b.dataset.deleteItem),{method:'DELETE',headers:authHeaders()});if(!q.ok)throw Error('Не удалось удалить');await loadSiteContent();});
+ }catch(e){$('#site-items-list').innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+$('#site-settings-form').onsubmit=async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.target));const r=await fetch('/api/admin/settings',{method:'PUT',headers:authHeaders(true),body:JSON.stringify(body)});const d=await r.json();$('#settings-status').textContent=r.ok?'Сохранено':'Ошибка: '+(d.error||'не удалось сохранить');};
+$('#item-form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=Object.fromEntries(new FormData(f)),id=b.id;delete b.id;const r=await fetch('/api/admin/items'+(id?'/'+encodeURIComponent(id):''),{method:id?'PUT':'POST',headers:authHeaders(true),body:JSON.stringify(b)});const d=await r.json();if(!r.ok){alert(d.error||'Не удалось сохранить');return;}f.reset();f.elements.sort_order.value=0;await loadSiteContent();};
+$('#item-cancel').onclick=()=>{$('#item-form').reset();$('#item-form').elements.id.value='';};
+$('#content-nav').addEventListener('click',e=>{e.preventDefault();$('#dashboard-grid').style.display='none';$('#site-content').style.display='block';loadSiteContent();});
+document.querySelector('.nav a[href="#overview"]').addEventListener('click',()=>{$('#dashboard-grid').style.display='grid';$('#site-content').style.display='none';});
+document.querySelector('.nav a[href="#applications"]').addEventListener('click',()=>{$('#dashboard-grid').style.display='grid';$('#site-content').style.display='none';});
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();setToken(token.value.trim());if(!authorized){$('#login-error').textContent='Введите токен.';return;}await load();});
 $('#refresh').onclick=load;$('#refresh-side').onclick=load;$('#export').onclick=exportCsv;$('#export-side').onclick=exportCsv;$('#search').addEventListener('input',render);$('#filter').addEventListener('change',render);$('#site-link').onclick=()=>location.href='/';
 $('#today').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric'}).format(new Date());
