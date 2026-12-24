@@ -65,8 +65,8 @@ async function loadEditableContent(){
  try{
   const r=await fetch('/api/site-content');if(!r.ok)return;const d=await r.json(),v=d.settings||{},items=d.items||[];
   if(v.club_name){document.querySelectorAll('.brand-name,footer .brand span:last-child').forEach(x=>x.textContent=v.club_name);}
-  if(v.hero_title){const h=document.querySelector('.hero h1');if(h)h.textContent=v.hero_title;}
-  if(v.hero_description){const p=document.querySelector('.hero .lead');if(p)p.textContent=v.hero_description;}
+  if(v.hero_title){const h=document.querySelector('.hero-content h1');if(h)h.textContent=v.hero_title;}
+  if(v.hero_description){const p=document.querySelector('.hero-copy');if(p)p.textContent=v.hero_description;}
   const phone=document.querySelector('.contact-details .big-phone');if(phone&&v.phone){phone.textContent=v.phone;phone.href='tel:'+v.phone.replace(/[^+0-9]/g,'');}
   const address=[...document.querySelectorAll('.contact-details p')].find(x=>x.textContent.includes('Сыктывкар'));
   if(address&&v.address)address.textContent=v.address;
